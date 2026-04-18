@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VTC PRO · Espace Chauffeur</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.6.0/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        /* ════ VARIABLES ════ */
+        :root {
+            --bg:      #0B0C10;
+            --bg2:     #12131A;
+            --surface: #191B24;
+            --surf2:   #1F2130;
+            --bdr:     rgba(255,255,255,0.07);
+            --bdr2:    rgba(255,255,255,0.13);
+            --accent:  #4F8EF7;
+            --acd:     rgba(79,142,247,0.13);
+            --acg:     rgba(79,142,247,0.28);
+            --green:   #2DD4A0;
+            --grd:     rgba(45,212,160,0.13);
+            --red:     #F76E6E;
+            --rdd:     rgba(247,110,110,0.11);
+            --amber:   #F7C04F;
+            --amd:     rgba(247,192,79,0.13);
+            --txt:     #E8EAF0;
+            --txt2:    #8A8FA8;
+            --txt3:    #50556A;
+            --r:       16px;
+            --r2:      12px;
+            --r3:      8px;
+            --sidebar: 240px;
+        }
+
+        /* ════ RESET ════ */
+        *, *::before, *::after { box-sizing: border-box; margin:0; padding:0; }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg); color: var(--txt);
+            min-height: 100vh; overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+        ::-webkit-scrollbar { width:4px; }
+        ::-webkit-scrollbar-thumb { background:var(--surf2); border-radius:4px; }
+
+        /* ════ LAYOUT ════ */
+        .shell { padding-bottom: 88px; }
+
+        @media(min-width:900px) {
+            .shell          { display:flex; padding-bottom:0; min-height:100vh; }
+            .sidebar        { display:flex !important; }
+            .tab-bar        { display:none !important; }
+            .mob-header     { display:none !important; }
+            .main-col       { margin-left:var(--sidebar); flex:1; min-width:0; }
+            .desk-bar       { display:flex !important; }
+        }
+
+        /* ════ SIDEBAR ════ */
+        .sidebar {
+            display:none; position:fixed; top:0; left:0; bottom:0;
+            width:var(--sidebar);
+            background:var(--bg2); border-right:1px solid var(--bdr);
+            flex-direction:column; padding:28px 14px; z-index:100;
+        }
+        .sb-logo { display:flex; align-items:center; gap:10px; padding:0 6px; margin-bottom:32px; }
+        .logo-icon {
+            width:36px; height:36px; border-radius:10px; flex-shrink:0;
+            background:linear-gradient(135deg,var(--accent) 0%,#7B6EF7 100%);
+            display:flex; align-items:center; justify-content:center; font-size:17px;
+        }
+        .logo-txt { font-size:1.1rem; font-weight:700; letter-spacing:-0.3px; }
+        .logo-txt span { color:var(--accent); }
+        .sb-nav { display:flex; flex-direction:column; gap:3px; flex:1; }
+        .sb-item {
+            display:flex; align-items:center; gap:11px;
+            padding:11px 13px; border-radius:var(--r3);
+            cursor:pointer; color:var(--txt2); font-size:0.88rem; font-weight:500;
+            transition:all .18s;
+        }
+        .sb-item:hover { background:var(--surface); color:var(--txt); }
+        .sb-item.active { background:var(--acd); color:var(--accent); font-weight:600; }
+        .sb-icon { font-size:1.05rem; width:20px; text-align:center; }
+        .sb-foot {
+            padding:14px; background:var(--surface);
+            border:1px solid var(--bdr); border-radius:var(--r2);
+        }
+        .sf-name { font-size:0.84rem; font-weight:600; }
+        .sf-sub  { font-size:0.7rem; color:var(--txt3); margin-top:2px; }
+
+        /* ════ MOBILE HEADER ════ */
+        .mob-header {
+            position:sticky; top:0; z-index:50;
+            padding:18px 20px 12px;
+            background:rgba(11,12,16,.9);
+            backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px);
+            border-bottom:1px solid var(--bdr);
+            display:flex; justify-content:space-between; align-items:center;
+        }
+        .mh-logo { display:flex; align-items:center; gap:9px; }
+        .mh-right { display:flex; align-items:center; gap:10px; }
+        .date-chip {
+            font-family:'DM Mono',monospace; font-size:.68rem; font-weight:500;
+            color:var(--txt2); background:var(--surface);
+            padding:5px 11px; border-radius:20px; border:1px solid var(--bdr);
+        }
+        .dot-live { width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 6px var(--green); }
+
+        /* ════ DESKTOP TOP BAR ════ */
+        .desk-bar {
+            display:none; padding:28px 36px 0;
+            justify-content:space-between; align-items:flex-end; margin-bottom:28px;
+        }
+        .page-title { font-size:1.55rem; font-weight:700; letter-spacing:-.4px; }
+        .page-sub   { font-size:.83rem; color:var(--txt3); margin-top:4px; }
+
+        /* ════ VIEWS ════ */
+        .view { display:none; animation:fadeUp .25s ease; }
+        .view.active { display:block; }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+        .vinner { padding:20px; max-width:700px; margin:0 auto; }
+        @media(min-width:600px) { .vinner { padding:24px 28px; } }
+        @media(min-width:900px) { .vinner { padding:0 36px 48px; max-width:900px; } }
+
+        /* ════ GRID ════ */
+        .g2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+        .g3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+        @media(max-width:380px) { .g2 { gap:8px; } .g3 { grid-template-columns:1fr; } }
+
+        /* ════ CARD ════ */
+        .card {
+            background:var(--surface); border:1px solid var(--bdr);
+            border-radius:var(--r); padding:20px; margin-bottom:14px;
+        }
+        .card.accent-card {
+            border-color:rgba(79,142,247,.28);
+            background:linear-gradient(135deg,rgba(79,142,247,.06) 0%,var(--surface) 55%);
+        }
+
+        /* ════ SECTION LABEL ════ */
+        .slabel {
+            font-size:.62rem; font-weight:700; text-transform:uppercase;
+            letter-spacing:1.1px; color:var(--txt3); margin-bottom:9px; padding-left:2px;
+        }
+
+        /* ════ FORM ════ */
+        .fg { margin-bottom:13px; }
+        label {
+            display:block; font-size:.66rem; font-weight:700;
+            text-transform:uppercase; letter-spacing:.8px;
+            color:var(--txt3); margin-bottom:7px;
+        }
+        input, textarea, select {
+            width:100%; background:var(--bg2); border:1px solid var(--bdr);
+            border-radius:var(--r2); padding:13px 14px;
+            color:var(--txt); font-family:'DM Sans',sans-serif;
+            font-size:16px; outline:none; appearance:none;
+            transition:border-color .18s, box-shadow .18s;
+        }
+        input::placeholder, textarea::placeholder { color:var(--txt3); font-size:.88rem; }
+        input:focus, textarea:focus, select:focus {
+            border-color:var(--accent); box-shadow:0 0 0 3px var(--acd);
+        }
+        textarea { height:84px; resize:none; line-height:1.55; font-size:.9rem; }
+        input[type=date], input[type=time] { color-scheme:dark; }
+        select option { background:var(--bg2); }
+
+        /* Input with icon */
+        .iw { position:relative; }
+        .ii {
+            position:absolute; left:13px; top:50%; transform:translateY(-50%);
+            color:var(--txt3); font-size:.9rem; pointer-events:none; line-height:1;
+        }
+        .ii ~ input, .ii ~ select { padding-left:37px; }
+
+        /* ════ ROUTE BLOCK ════ */
+        .route-blk { background:var(--bg2); border:1px solid var(--bdr); border-radius:var(--r2); overflow:hidden; }
+        .rrow { display:flex; align-items:center; gap:12px; padding:12px 14px; }
+        .rrow + .rrow { border-top:1px solid var(--bdr); }
+        .rdot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+        .rd-a { background:var(--green); box-shadow:0 0 5px var(--green); }
+        .rd-b { background:var(--red);   box-shadow:0 0 5px var(--red); }
+        .rrow input {
+            background:transparent; border:none; border-radius:0;
+            padding:0; box-shadow:none !important; font-size:.92rem; flex:1;
+        }
+
+        /* ════ PRICE ROW ════ */
+        .price-row {
+            display:flex; align-items:center; gap:10px;
+            background:var(--bg2); border:1px solid var(--bdr);
+            border-radius:var(--r2); padding:13px 16px;
+            transition:border-color .18s, box-shadow .18s;
+        }
+        .price-row:focus-within { border-color:var(--green); box-shadow:0 0 0 3px var(--grd); }
+        .ppfx { font-size:.78rem; font-weight:600; color:var(--txt3); flex-shrink:0; }
+        .price-row input {
+            background:transparent; border:none; border-radius:0;
+            padding:0; box-shadow:none !important;
+            font-family:'DM Mono',monospace; font-size:1.35rem; font-weight:700;
+            color:var(--green); flex:1; text-align:right;
+        }
+        .psfx { font-size:1.1rem; font-weight:700; color:var(--green); flex-shrink:0; }
+
+        /* ════ PAY PILLS ════ */
+        .pay-pills { display:flex; gap:8px; flex-wrap:wrap; }
+        .ppill {
+            flex:1; min-width:68px; padding:10px 6px;
+            border:1px solid var(--bdr); border-radius:var(--r3);
+            background:var(--bg2); color:var(--txt2);
+            font-family:'DM Sans',sans-serif; font-size:.76rem; font-weight:600;
+            cursor:pointer; text-align:center; transition:all .18s;
+        }
+        .ppill.sel { border-color:var(--accent); background:var(--acd); color:var(--accent); }
+
+        /* ════ BUTTONS ════ */
+        .btn {
+            display:inline-flex; align-items:center; justify-content:center; gap:8px;
+            border:none; cursor:pointer; font-family:'DM Sans',sans-serif;
+            font-size:.92rem; font-weight:600; border-radius:var(--r2);
+            padding:14px 20px; transition:all .18s; width:100%;
+        }
+        .btn:active { transform:scale(.97); }
+        .btn-p  { background:var(--accent); color:#fff; box-shadow:0 4px 14px rgba(79,142,247,.28); }
+        .btn-p:hover { filter:brightness(1.1); }
+        .btn-s  { background:var(--green); color:#0B0C10; box-shadow:0 4px 14px rgba(45,212,160,.22); }
+        .btn-s:hover { filter:brightness(1.08); }
+        .btn-g  { background:var(--surf2); color:var(--txt2); border:1px solid var(--bdr); }
+        .btn-g:hover { background:var(--surface); color:var(--txt); }
+        .btn-d  { background:var(--rdd); color:var(--red); border:1px solid rgba(247,110,110,.2); }
+        .btn-sm { padding:8px 13px; font-size:.77rem; border-radius:var(--r3); width:auto; }
+        .btn-ic { padding:9px 12px; width:auto; border-radius:var(--r3); }
+        .brow   { display:flex; gap:10px; }
+
+        /* ════ STATS ════ */
+        .stats-row { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:18px; }
+        @media(max-width:380px) {
+            .stats-row { grid-template-columns:1fr 1fr; }
+            .stats-row .sbox:last-child { grid-column:span 2; }
+        }
+        .sbox { background:var(--surface); border:1px solid var(--bdr); border-radius:var(--r2); padding:14px 10px; text-align:center; }
+        .sval { font-family:'DM Mono',monospace; font-size:1.2rem; font-weight:700; line-height:1; }
+        .slbl { font-size:.6rem; color:var(--txt3); margin-top:4px; text-transform:uppercase; letter-spacing:.6px; }
+
+        /* ════ SEARCH ════ */
+        .sw { position:relative; margin-bottom:14px; }
+        .sw .ii { top:50%; }
+        .sw input { padding-left:37px; background:var(--surface); font-size:.9rem; }
+
+        /* ════ HISTORY ════ */
+        .hlist { display:flex; flex-direction:column; gap:10px; }
+        .hitem {
+            background:var(--surface); border:1px solid var(--bdr);
+            border-radius:var(--r); overflow:hidden; transition:border-color .2s;
+        }
+        .hitem:hover { border-color:var(--bdr2); }
+        .htop {
+            display:flex; justify-content:space-between; align-items:flex-start;
+            padding:16px; gap:12px; cursor:pointer;
+        }
+        .hleft { flex:1; min-width:0; }
+        .hname {
+            font-weight:600; font-size:.95rem; color:var(--txt);
+            white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+        }
+        .hphone { font-size:.73rem; color:var(--txt3); margin-top:2px; font-family:'DM Mono',monospace; }
+        .hmeta  { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:6px; }
+        .hdate  { font-size:.69rem; font-weight:500; color:var(--txt3); font-family:'DM Mono',monospace; }
+        .hroute { font-size:.71rem; color:var(--txt3); display:flex; align-items:center; gap:4px; margin-top:5px; }
+        .hroute span { max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:inline-block; }
+        .ptag { font-size:.61rem; font-weight:600; text-transform:uppercase; letter-spacing:.5px; padding:2px 7px; border-radius:5px; }
+        .ptag-cash { background:var(--amd); color:var(--amber); }
+        .ptag-card { background:var(--acd); color:var(--accent); }
+        .ptag-vir  { background:var(--grd); color:var(--green); }
+        .hright { text-align:right; flex-shrink:0; }
+        .hprice { font-family:'DM Mono',monospace; font-size:1.05rem; font-weight:700; color:var(--green); }
+        .hact { display:none; gap:8px; padding:10px 14px; border-top:1px solid var(--bdr); background:var(--bg2); }
+        .hact.open { display:flex; }
+
+        /* ════ EMPTY ════ */
+        .empty { text-align:center; padding:60px 20px; color:var(--txt3); }
+        .empty .ei { font-size:2.3rem; margin-bottom:10px; opacity:.4; }
+        .empty p { font-size:.84rem; }
+
+        /* ════ PROFILE ════ */
+        .pbanner {
+            display:flex; align-items:center; gap:16px;
+            background:linear-gradient(135deg,var(--surface) 0%,var(--bg2) 100%);
+            border:1px solid var(--bdr); border-radius:var(--r);
+            padding:20px; margin-bottom:20px;
+        }
+        .avatar {
+            width:54px; height:54px; flex-shrink:0; border-radius:14px;
+            background:linear-gradient(135deg,var(--accent) 0%,#7B6EF7 100%);
+            display:flex; align-items:center; justify-content:center; font-size:1.5rem;
+        }
+        .bn-name { font-size:1rem; font-weight:700; }
+        .bn-sub  { font-size:.73rem; color:var(--txt3); margin-top:3px; }
+
+        .fblock {
+            background:var(--surface); border:1px solid var(--bdr);
+            border-radius:var(--r); overflow:hidden; margin-bottom:14px;
+        }
+        .frow { display:flex; align-items:center; gap:12px; padding:13px 16px; }
+        .frow + .frow { border-top:1px solid var(--bdr); }
+        .fi { font-size:1rem; width:22px; text-align:center; flex-shrink:0; }
+        .finn { flex:1; min-width:0; }
+        .finn label { margin-bottom:4px; }
+        .finn input, .finn select {
+            background:transparent; border:none; border-radius:0;
+            padding:0; font-size:.92rem; box-shadow:none !important;
+        }
+
+        /* ════ TAB BAR ════ */
+        .tab-bar {
+            position:fixed; bottom:0; left:0; right:0;
+            background:rgba(18,19,26,.95);
+            backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px);
+            border-top:1px solid var(--bdr);
+            display:flex; padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+            z-index:100;
+        }
+        .titem {
+            flex:1; display:flex; flex-direction:column; align-items:center; gap:3px;
+            padding:5px 4px; border-radius:var(--r3); cursor:pointer;
+            color:var(--txt3); font-size:.59rem; font-weight:700;
+            text-transform:uppercase; letter-spacing:.5px; transition:color .18s;
+        }
+        .titem.active { color:var(--accent); }
+        .twrap {
+            width:36px; height:26px; display:flex; align-items:center; justify-content:center;
+            border-radius:var(--r3); font-size:1.05rem; transition:background .18s;
+        }
+        .titem.active .twrap { background:var(--acd); }
+
+        /* ════ TOAST ════ */
+        .toast {
+            position:fixed; top:20px; left:50%;
+            transform:translateX(-50%) translateY(-80px);
+            display:flex; align-items:center; gap:8px;
+            padding:10px 20px; border-radius:30px;
+            font-size:.84rem; font-weight:600;
+            box-shadow:0 8px 24px rgba(0,0,0,.4);
+            transition:transform .35s cubic-bezier(.34,1.56,.64,1);
+            z-index:999; white-space:nowrap;
+            backdrop-filter:blur(10px);
+        }
+        .toast.show { transform:translateX(-50%) translateY(0); }
+        .tok  { background:rgba(45,212,160,.15); color:var(--green); border:1px solid rgba(45,212,160,.3); }
+        .terr { background:rgba(247,110,110,.14); color:var(--red);   border:1px solid rgba(247,110,110,.28); }
+
+        /* ════ MODAL ════ */
+        .overlay {
+            position:fixed; inset:0; background:rgba(0,0,0,.72);
+            backdrop-filter:blur(4px); z-index:200;
+            display:none; align-items:flex-end; justify-content:center; padding:20px;
+        }
+        .overlay.open { display:flex; }
+        @media(min-width:600px) { .overlay { align-items:center; } }
+        .modal {
+            background:var(--surface); border:1px solid var(--bdr2);
+            border-radius:var(--r); padding:24px; width:100%; max-width:400px;
+            animation:su .22s ease;
+        }
+        @keyframes su { from{transform:translateY(16px);opacity:0} to{transform:none;opacity:1} }
+        .modal h3 { font-size:1rem; margin-bottom:8px; }
+        .modal p  { font-size:.84rem; color:var(--txt2); line-height:1.5; margin-bottom:20px; }
+        .mrow { display:flex; gap:10px; }
+
+        /* ════ DIVIDER ════ */
+        .div {
+            display:flex; align-items:center; gap:10px; margin:16px 0;
+        }
+        .div::before, .div::after { content:''; flex:1; height:1px; background:var(--bdr); }
+        .div span { font-size:.63rem; color:var(--txt3); text-transform:uppercase; letter-spacing:.8px; white-space:nowrap; }
+
+        /* Magic */
+        .magiclabel { display:flex; align-items:center; font-size:.82rem; font-weight:600; color:var(--accent); margin-bottom:12px; }
+        .pdot { width:7px; height:7px; border-radius:50%; background:var(--accent); margin-right:8px; animation:pa 2s infinite; }
+        @keyframes pa { 0%,100%{box-shadow:0 0 0 0 var(--acg)} 50%{box-shadow:0 0 0 5px transparent} }
+        .mhint { font-size:.69rem; color:var(--txt3); margin-left:auto; }
+    </style>
+</head>
+<body>
+
+    <div id="toast" class="toast tok"><span id="ti">✓</span> <span id="tm">OK</span></div>
+
+    <div class="overlay" id="overlay">
+        <div class="modal">
+            <h3 id="mt">Confirmer</h3>
+            <p id="mb">Êtes-vous sûr ?</p>
+            <div class="mrow">
+                <button class="btn btn-g" style="flex:1" onclick="closeModal()">Annuler</button>
+                <button class="btn btn-d" style="flex:1" id="mc">Supprimer</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="shell">
+
+        <!-- SIDEBAR desktop -->
+        <aside class="sidebar">
+            <div class="sb-logo">
+                <div class="logo-icon">🚖</div>
+                <div class="logo-txt">VTC<span>PRO</span></div>
+            </div>
+            <nav class="sb-nav">
+                <div class="sb-item active" id="si-create" onclick="sw('create',this,'si')">
+                    <span class="sb-icon">＋</span> Nouvelle course
+                </div>
+                <div class="sb-item" id="si-history" onclick="sw('history',this,'si')">
+                    <span class="sb-icon">📂</span> Courses
+                </div>
+                <div class="sb-item" id="si-profile" onclick="sw('profile',this,'si')">
+                    <span class="sb-icon">⚙️</span> Profil
+                </div>
+            </nav>
+            <div class="sb-foot">
+                <div class="sf-name" id="sf-name">Mon entreprise</div>
+                <div class="sf-sub"  id="sf-sub">Complétez votre profil</div>
+            </div>
+        </aside>
+
+        <!-- MAIN -->
+        <div class="main-col">
+
+            <!-- Mobile header -->
+            <header class="mob-header">
+                <div class="mh-logo">
+                    <div class="logo-icon" style="width:30px;height:30px;font-size:14px;">🚖</div>
+                    <div class="logo-txt" style="font-size:.98rem;">VTC<span>PRO</span></div>
+                </div>
+                <div class="mh-right">
+                    <div class="date-chip" id="dchip">--</div>
+                    <div class="dot-live"></div>
+                </div>
+            </header>
+
+            <!-- Desktop title bar -->
+            <div class="desk-bar" id="dbar"></div>
+
+            <!-- ═══ VIEW : NOUVELLE COURSE ═══ -->
+            <main id="view-create" class="view active">
+                <div class="vinner">
+
+                    <div class="card accent-card">
+                        <div class="magiclabel">
+                            <div class="pdot"></div>Import automatique
+                            <span class="mhint">WhatsApp · SMS · Email</span>
+                        </div>
+                        <div class="fg" style="margin-bottom:12px;">
+                            <textarea id="magic-input" placeholder="Collez ici votre message de réservation…"></textarea>
+                        </div>
+                        <button class="btn btn-p" onclick="parseMagic()">✦ Analyser le message</button>
+                    </div>
+
+                    <div class="div"><span>ou renseigner manuellement</span></div>
+
+                    <!-- Client -->
+                    <p class="slabel">Informations client</p>
+                    <div class="card">
+                        <div class="g2 fg">
+                            <div>
+                                <label>Prénom</label>
+                                <div class="iw"><span class="ii">👤</span><input type="text" id="c-fn" placeholder="Jean"></div>
+                            </div>
+                            <div>
+                                <label>Nom</label>
+                                <input type="text" id="c-ln" placeholder="Dupont">
+                            </div>
+                        </div>
+                        <div class="fg">
+                            <label>Téléphone</label>
+                            <div class="iw"><span class="ii">📱</span><input type="tel" id="c-tel" placeholder="+33 6 00 00 00 00"></div>
+                        </div>
+                        <div class="fg" style="margin-bottom:0;">
+                            <label>Email (optionnel)</label>
+                            <div class="iw"><span class="ii">✉️</span><input type="email" id="c-email" placeholder="client@exemple.fr"></div>
+                        </div>
+                    </div>
+
+                    <!-- Course -->
+                    <p class="slabel">Détails de la course</p>
+                    <div class="card">
+                        <div class="g2 fg">
+                            <div><label>Date</label><input type="date" id="c-date"></div>
+                            <div><label>Heure</label><input type="time" id="c-time"></div>
+                        </div>
+
+                        <div class="fg">
+                            <label>Trajet</label>
+                            <div class="route-blk">
+                                <div class="rrow"><div class="rdot rd-a"></div><input type="text" id="c-from" placeholder="Adresse de départ"></div>
+                                <div class="rrow"><div class="rdot rd-b"></div><input type="text" id="c-to"   placeholder="Adresse d'arrivée"></div>
+                            </div>
+                        </div>
+
+                        <div class="g2 fg">
+                            <div>
+                                <label>Passagers</label>
+                                <div class="iw"><span class="ii">🧍</span>
+                                    <select id="c-pax">
+                                        <option>1</option><option>2</option><option>3</option>
+                                        <option>4</option><option>5</option><option>6</option><option>7+</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label>Véhicule</label>
+                                <div class="iw"><span class="ii">🚗</span>
+                                    <select id="c-vtype">
+                                        <option>Berline</option>
+                                        <option>Van / Minibus</option>
+                                        <option>Berline Premium</option>
+                                        <option>SUV</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="fg">
+                            <label>Mode de paiement</label>
+                            <div class="pay-pills" id="ppills">
+                                <button class="ppill sel" data-v="Espèces"     onclick="selPay(this)">💵 Espèces</button>
+                                <button class="ppill"     data-v="Carte"       onclick="selPay(this)">💳 Carte</button>
+                                <button class="ppill"     data-v="Virement"    onclick="selPay(this)">🏦 Virement</button>
+                                <button class="ppill"     data-v="Application" onclick="selPay(this)">📲 Appli</button>
+                            </div>
+                        </div>
+
+                        <div class="fg">
+                            <label>Notes internes (optionnel)</label>
+                            <textarea id="c-notes" placeholder="Bagages, instructions spéciales…" style="height:68px;"></textarea>
+                        </div>
+
+                        <div class="fg" style="margin-bottom:0;">
+                            <label>Prix TTC (€)</label>
+                            <div class="price-row">
+                                <span class="ppfx">TTC</span>
+                                <input type="number" id="c-price" placeholder="0.00" step="0.01" min="0">
+                                <span class="psfx">€</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="brow">
+                        <button class="btn btn-g btn-ic" onclick="resetForm()" title="Réinitialiser" style="flex-shrink:0;">↺</button>
+                        <button class="btn btn-s" style="flex:1" onclick="saveAndGen()">Enregistrer & générer le bon</button>
+                    </div>
+
+                </div>
+            </main>
+
+            <!-- ═══ VIEW : HISTORIQUE ═══ -->
+            <main id="view-history" class="view">
+                <div class="vinner">
+                    <div class="stats-row" id="stats-row"></div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                        <div style="font-size:1rem;font-weight:700;">Mes courses</div>
+                        <button class="btn btn-d btn-sm" onclick="confClear()">Tout effacer</button>
+                    </div>
+                    <div class="sw">
+                        <span class="ii" style="top:50%;transform:translateY(-50%);">🔍</span>
+                        <input type="text" id="srch" placeholder="Rechercher client, ville…" oninput="renderHist()">
+                    </div>
+                    <div class="hlist" id="hlist"></div>
+                </div>
+            </main>
+
+            <!-- ═══ VIEW : PROFIL ═══ -->
+            <main id="view-profile" class="view">
+                <div class="vinner">
+
+                    <div class="pbanner">
+                        <div class="avatar">🧑‍✈️</div>
+                        <div>
+                            <div class="bn-name" id="bn-name">Mon entreprise</div>
+                            <div class="bn-sub"  id="bn-sub">Complétez votre profil</div>
+                        </div>
+                    </div>
+
+                    <p class="slabel">Identité du chauffeur</p>
+                    <div class="fblock">
+                        <div class="frow"><span class="fi">👤</span><div class="finn"><label>Prénom & Nom</label><input type="text" id="p-dn" placeholder="Jean Dupont"></div></div>
+                        <div class="frow"><span class="fi">📱</span><div class="finn"><label>Téléphone professionnel</label><input type="tel" id="p-tel" placeholder="+33 6 00 00 00 00"></div></div>
+                        <div class="frow"><span class="fi">✉️</span><div class="finn"><label>Email professionnel</label><input type="email" id="p-email" placeholder="contact@monvtc.fr"></div></div>
+                    </div>
+
+                    <p class="slabel">Informations légales</p>
+                    <div class="fblock">
+                        <div class="frow"><span class="fi">🏢</span><div class="finn"><label>Raison sociale</label><input type="text" id="p-name" placeholder="VTC Excellence Paris"></div></div>
+                        <div class="frow"><span class="fi">📋</span><div class="finn"><label>Numéro SIRET</label><input type="text" id="p-siret" placeholder="000 000 000 00000" maxlength="17"></div></div>
+                        <div class="frow"><span class="fi">🪪</span><div class="finn"><label>Licence VTC</label><input type="text" id="p-vtc" placeholder="EVTC0123456"></div></div>
+                        <div class="frow"><span class="fi">📍</span><div class="finn"><label>Adresse (facturation)</label><input type="text" id="p-addr" placeholder="12 rue de la Paix, 75001 Paris"></div></div>
+                    </div>
+
+                    <p class="slabel">Véhicule</p>
+                    <div class="fblock">
+                        <div class="frow"><span class="fi">🚗</span><div class="finn"><label>Marque & Modèle</label><input type="text" id="p-veh" placeholder="Mercedes Classe E"></div></div>
+                        <div class="frow"><span class="fi">🔢</span><div class="finn"><label>Immatriculation</label><input type="text" id="p-plate" placeholder="AB-123-CD"></div></div>
+                    </div>
+
+                    <p class="slabel">Paiement</p>
+                    <div class="fblock" style="margin-bottom:20px;">
+                        <div class="frow"><span class="fi">🏦</span><div class="finn"><label>IBAN (sur les factures)</label><input type="text" id="p-iban" placeholder="FR76 0000 0000 0000 0000 0000 000"></div></div>
+                        <div class="frow"><span class="fi">🏷️</span><div class="finn">
+                            <label>Taux TVA</label>
+                            <select id="p-tva">
+                                <option value="10">TVA 10 % (standard VTC)</option>
+                                <option value="0">Sans TVA (auto-entrepreneur)</option>
+                                <option value="20">TVA 20 %</option>
+                            </select>
+                        </div></div>
+                    </div>
+
+                    <button class="btn btn-p" onclick="saveProfile()">Sauvegarder le profil</button>
+                </div>
+            </main>
+
+        </div><!-- /main-col -->
+    </div><!-- /shell -->
+
+    <!-- Tab bar mobile -->
+    <nav class="tab-bar">
+        <div class="titem active" id="tab-create"  onclick="sw('create',this,'tab')"><div class="twrap">＋</div><span>Nouveau</span></div>
+        <div class="titem"        id="tab-history" onclick="sw('history',this,'tab')"><div class="twrap">📂</div><span>Courses</span></div>
+        <div class="titem"        id="tab-profile" onclick="sw('profile',this,'tab')"><div class="twrap">⚙️</div><span>Profil</span></div>
+    </nav>
+
+    <script>
+    /* ── INIT ── */
+    const NOW = new Date();
+    document.getElementById('dchip').innerText =
+        NOW.toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit',month:'short'});
+
+    const DTITLES = {
+        create:  {t:'Nouvelle course',   s:'Renseigner et générer un bon de commande'},
+        history: {t:'Mes courses',        s:'Historique & facturation'},
+        profile: {t:'Profil chauffeur',   s:'Informations légales, véhicule et paiement'}
+    };
+    function setDbar(id){
+        const d=DTITLES[id];
+        document.getElementById('dbar').innerHTML=`
+            <div><div class="page-title">${d.t}</div><div class="page-sub">${d.s}</div></div>
+            <div><div class="date-chip">${NOW.toLocaleDateString('fr-FR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})}</div></div>`;
+    }
+    setDbar('create');
+
+    /* ── PAY PILLS ── */
+    let PAY = 'Espèces';
+    function selPay(el){
+        document.querySelectorAll('.ppill').forEach(p=>p.classList.remove('sel'));
+        el.classList.add('sel'); PAY = el.dataset.v;
+    }
+
+    /* ── TOAST ── */
+    function toast(msg,type='ok'){
+        const t=document.getElementById('toast');
+        t.className='toast '+(type==='ok'?'tok':'terr');
+        document.getElementById('ti').innerText=type==='ok'?'✓':'✕';
+        document.getElementById('tm').innerText=msg;
+        t.classList.add('show');
+        clearTimeout(t._to);
+        t._to=setTimeout(()=>t.classList.remove('show'),3200);
+    }
+
+    /* ── MODAL ── */
+    function showModal(title,body,cb){
+        document.getElementById('mt').innerText=title;
+        document.getElementById('mb').innerText=body;
+        document.getElementById('overlay').classList.add('open');
+        document.getElementById('mc').onclick=()=>{closeModal();cb();};
+    }
+    function closeModal(){ document.getElementById('overlay').classList.remove('open'); }
+
+    /* ── NAV ── */
+    function sw(id,el,pfx){
+        document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+        document.getElementById('view-'+id).classList.add('active');
+        document.querySelectorAll('.titem').forEach(t=>t.classList.remove('active'));
+        document.querySelectorAll('.sb-item').forEach(s=>s.classList.remove('active'));
+        if(pfx==='tab'){
+            el.classList.add('active');
+            const si=document.getElementById('si-'+id); if(si) si.classList.add('active');
+        } else {
+            el.classList.add('active');
+            const ti=document.getElementById('tab-'+id); if(ti) ti.classList.add('active');
+        }
+        setDbar(id);
+        if(id==='history'){renderHist();updateStats();}
+        if(id==='profile') updBanner();
+        window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    /* ── PROFILE ── */
+    const PP = ['dn','tel','email','name','siret','vtc','addr','veh','plate','iban'];
+    function saveProfile(){
+        const d={tva:gid('p-tva').value};
+        PP.forEach(k=>d[k]=gv('p-'+k));
+        ls('vtcp',d); updBanner(); toast('Profil enregistré !');
+    }
+    function loadProfile(){
+        const d=gl('vtcp')||{};
+        PP.forEach(k=>sv('p-'+k,d[k]));
+        if(d.tva) gid('p-tva').value=d.tva;
+        updBanner();
+    }
+    function updBanner(){
+        const d=gl('vtcp')||{};
+        const n=d.name||'Mon entreprise';
+        const s=d.vtc?`Licence ${d.vtc}`:(d.tel||'Complétez votre profil');
+        ['bn-name','sf-name'].forEach(id=>gid(id).innerText=n);
+        ['bn-sub','sf-sub'].forEach(id=>gid(id).innerText=s);
+    }
+
+    /* ── MAGIC ── */
+    function parseMagic(){
+        const txt=gv('magic-input');
+        if(!txt){toast('Collez un message d\'abord','err');return;}
+        let n=0;
+        const price=txt.match(/(\d+[,.]?\d*)\s?€/);
+        if(price){sv('c-price',price[1].replace(',','.'));n++;}
+        const dateM=txt.match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
+        if(dateM){
+            const d=dateM[1].padStart(2,'0'),mo=dateM[2].padStart(2,'0');
+            const y=dateM[3]?(dateM[3].length===2?'20'+dateM[3]:dateM[3]):NOW.getFullYear();
+            sv('c-date',`${y}-${mo}-${d}`);n++;
+        }
+        const timeM=txt.match(/(\d{1,2})[hH:](\d{2})/);
+        if(timeM){sv('c-time',timeM[1].padStart(2,'0')+':'+timeM[2]);n++;}
+        const nameM=txt.match(/(?:Mr\.?|Mme\.?|M\.|Dr\.?)\s+([A-ZÀ-Ü][a-zà-ü]+(?:\s+[A-ZÀ-Ü][a-zà-ü]+)?)/);
+        if(nameM){sv('c-ln',nameM[1]);n++;}
+        const phoneM=txt.match(/(?:\+33|0)[1-9][\s.\-]?(?:\d{2}[\s.\-]?){4}/);
+        if(phoneM){sv('c-tel',phoneM[0].trim());n++;}
+        ['aéroport','cdg','orly','roissy','beauvais'].forEach(a=>{
+            if(txt.toLowerCase().includes(a)){sv('c-from','Aéroport (à préciser)');n++;}
+        });
+        toast(n>0?`${n} champ${n>1?'s':''} rempli${n>1?'s':''}`:'Rien extrait, saisir manuellement');
+        if(n>0) sv('magic-input','');
+    }
+
+    /* ── RESET FORM ── */
+    function resetForm(){
+        ['c-fn','c-ln','c-tel','c-email','c-from','c-to','c-price','c-notes','magic-input'].forEach(id=>sv(id,''));
+        gid('c-date').valueAsDate=new Date();
+        gid('c-time').value=pad(NOW.getHours())+':'+pad(NOW.getMinutes());
+        gid('c-pax').value='1'; gid('c-vtype').value='Berline';
+        document.querySelectorAll('.ppill').forEach((p,i)=>p.classList.toggle('sel',i===0));
+        PAY='Espèces';
+    }
+
+    /* ── SAVE ── */
+    function saveAndGen(){
+        const fn=gv('c-fn'), ln=gv('c-ln'), price=gv('c-price');
+        if(!fn&&!ln){toast('Nom du client requis','err');return;}
+        if(!price||parseFloat(price)<=0){toast('Prix invalide','err');return;}
+        const client=[fn,ln].filter(Boolean).join(' ');
+        const job={
+            id:Date.now(), client, fn, ln,
+            phone:gv('c-tel'), email:gv('c-email'),
+            date:gv('c-date'), time:gv('c-time')||'Non précisé',
+            from:gv('c-from')||'Non précisé', to:gv('c-to')||'Non précisé',
+            pax:gv('c-pax')||'1', vtype:gv('c-vtype')||'Berline',
+            pay:PAY, notes:gv('c-notes'),
+            price:parseFloat(price).toFixed(2)
+        };
+        const h=gl('vtcj')||[]; h.push(job); ls('vtcj',h);
+        resetForm(); toast('Course enregistrée !');
+        generatePDF(job,'BC');
+    }
+
+    /* ── STATS ── */
+    function updateStats(){
+        const h=gl('vtcj')||[];
+        const tot=h.reduce((s,j)=>s+parseFloat(j.price),0);
+        const mn=new Date();
+        const mo=h.filter(j=>{const d=new Date(j.date);return d.getMonth()===mn.getMonth()&&d.getFullYear()===mn.getFullYear();});
+        const mca=mo.reduce((s,j)=>s+parseFloat(j.price),0);
+        gid('stats-row').innerHTML=`
+            <div class="sbox"><div class="sval" style="color:var(--accent)">${h.length}</div><div class="slbl">Courses</div></div>
+            <div class="sbox"><div class="sval" style="color:var(--green)">${mca.toFixed(0)}€</div><div class="slbl">Ce mois</div></div>
+            <div class="sbox"><div class="sval" style="color:var(--txt2)">${tot.toFixed(0)}€</div><div class="slbl">CA total</div></div>`;
+    }
+
+    /* ── HISTORY ── */
+    const PTAG={
+        'Espèces':'<span class="ptag ptag-cash">💵 Espèces</span>',
+        'Carte':'<span class="ptag ptag-card">💳 Carte</span>',
+        'Virement':'<span class="ptag ptag-vir">🏦 Virement</span>',
+        'Application':'<span class="ptag ptag-card">📲 Appli</span>'
+    };
+    function renderHist(){
+        const list=gid('hlist');
+        const q=(gv('srch')||'').toLowerCase();
+        let h=(gl('vtcj')||[]).slice().reverse();
+        if(q) h=h.filter(j=>
+            (j.client||'').toLowerCase().includes(q)||
+            (j.phone||'').toLowerCase().includes(q)||
+            (j.from||'').toLowerCase().includes(q)||
+            (j.to||'').toLowerCase().includes(q)
+        );
+        if(!h.length){
+            list.innerHTML=`<div class="empty"><div class="ei">${q?'🔎':'📭'}</div><p>${q?'Aucun résultat.':'Aucune course enregistrée.'}</p></div>`;
+            return;
+        }
+        list.innerHTML=h.map(j=>`
+            <div class="hitem">
+                <div class="htop" onclick="togAct(${j.id})">
+                    <div class="hleft">
+                        <div class="hname">${j.client||'—'}</div>
+                        ${j.phone?`<div class="hphone">${j.phone}</div>`:''}
+                        <div class="hmeta">
+                            <span class="hdate">${j.date?j.date.split('-').reverse().join('/'):'--'} · ${j.time}</span>
+                            ${PTAG[j.pay]||''}
+                        </div>
+                        <div class="hroute">
+                            <span>${(j.from||'').substring(0,22)}</span>
+                            <span style="color:var(--txt3)">→</span>
+                            <span>${(j.to||'').substring(0,22)}</span>
+                        </div>
+                    </div>
+                    <div class="hright">
+                        <div class="hprice">${j.price}€</div>
+                        <div style="font-size:.66rem;color:var(--txt3);margin-top:3px;">${j.pax||1} pax · ${j.vtype||''}</div>
+                    </div>
+                </div>
+                <div class="hact" id="act-${j.id}">
+                    <button class="btn btn-g btn-sm" style="flex:1" onclick="rePDF(${j.id},'BC')">📄 Bon</button>
+                    <button class="btn btn-s btn-sm" style="flex:1" onclick="rePDF(${j.id},'FAC')">🧾 Facture</button>
+                    <button class="btn btn-d btn-ic btn-sm" onclick="confDel(${j.id})">🗑</button>
+                </div>
+            </div>`).join('');
+    }
+
+    function togAct(id){
+        const el=gid('act-'+id); el.classList.toggle('open');
+    }
+    function confDel(id){ showModal('Supprimer la course','Action irréversible.',()=>delJob(id)); }
+    function delJob(id){
+        ls('vtcj',(gl('vtcj')||[]).filter(j=>j.id!==id));
+        renderHist(); updateStats(); toast('Course supprimée');
+    }
+    function confClear(){ showModal('Tout effacer','Tout l\'historique sera supprimé.',()=>{localStorage.removeItem('vtcj');renderHist();updateStats();toast('Historique effacé');}); }
+    function rePDF(id,type){ const j=(gl('vtcj')||[]).find(j=>j.id===id); if(j) generatePDF(j,type); }
+
+    /* ── PDF ── */
+    async function generatePDF(job,type){
+        const {jsPDF}=window.jspdf;
+        const doc=new jsPDF();
+        const p=gl('vtcp')||{};
+        const isFac=type==='FAC';
+        const [ar,ag,ab]=isFac?[45,212,160]:[79,142,247];
+
+        doc.setFillColor(13,14,20); doc.rect(0,0,210,52,'F');
+        doc.setFillColor(ar,ag,ab); doc.rect(0,0,5,52,'F');
+
+        doc.setTextColor(255,255,255); doc.setFontSize(16); doc.setFont(undefined,'bold');
+        doc.text(p.name||'TRANSPORT VTC',18,19);
+        doc.setFontSize(8); doc.setFont(undefined,'normal'); doc.setTextColor(140,143,168);
+        const infos=[
+            `SIRET: ${p.siret||'—'}  ·  Licence: ${p.vtc||'—'}`,
+            [p.veh,p.plate].filter(Boolean).join(' · '),
+            p.addr||'',
+            p.tel?`Tél: ${p.tel}  ·  ${p.email||''}`:p.email||''
+        ].filter(Boolean);
+        infos.forEach((l,i)=>doc.text(l,18,27+i*6));
+
+        doc.setTextColor(ar,ag,ab); doc.setFontSize(13); doc.setFont(undefined,'bold');
+        doc.text(isFac?'FACTURE':'BON DE COMMANDE',195,19,{align:'right'});
+        doc.setFontSize(8); doc.setFont(undefined,'normal'); doc.setTextColor(140,143,168);
+        doc.text(`Réf: ${type}-${String(job.id).slice(-6)}`,195,27,{align:'right'});
+        doc.text(`Émis le: ${new Date().toLocaleDateString('fr-FR')}`,195,33,{align:'right'});
+
+        doc.setTextColor(0,0,0); doc.setFontSize(9.5); doc.setFont(undefined,'normal');
+        doc.text('Adressé à :',15,66);
+        doc.setFontSize(12); doc.setFont(undefined,'bold');
+        doc.text(job.client,15,73);
+        doc.setFont(undefined,'normal'); doc.setFontSize(8.5); doc.setTextColor(80,80,80);
+        let cy=80;
+        if(job.phone){doc.text(`Tél : ${job.phone}`,15,cy);cy+=6;}
+        if(job.email){doc.text(`Email : ${job.email}`,15,cy);}
+
+        doc.autoTable({
+            startY:93,
+            head:[['Désignation','Date / Heure','Trajet','Paiement','Montant TTC']],
+            body:[[
+                isFac?'Prestation transport VTC':'Réservation préalable VTC',
+                `${job.date?job.date.split('-').reverse().join('/'):'--'}\nà ${job.time}`,
+                `Départ: ${job.from}\nArrivée: ${job.to}`,
+                `${job.pay||'—'} · ${job.pax||1} pax\n${job.vtype||''}`,
+                `${job.price} €`
+            ]],
+            theme:'striped',
+            headStyles:{fillColor:[ar,ag,ab],textColor:isFac?0:255,fontStyle:'bold'},
+            styles:{fontSize:9,cellPadding:5},
+            columnStyles:{4:{halign:'right',fontStyle:'bold'}}
+        });
+
+        const fy=doc.lastAutoTable.finalY+16;
+        if(isFac){
+            const tvaN=parseFloat(p.tva||10)/100;
+            const prN=parseFloat(job.price);
+            const ht=prN/(1+tvaN), tva=prN-ht;
+            doc.setFontSize(9.5); doc.setTextColor(80,80,80);
+            doc.text(`Total HT : ${ht.toFixed(2)} €`,195,fy,{align:'right'});
+            doc.text(`TVA (${Math.round(tvaN*100)}%) : ${tva.toFixed(2)} €`,195,fy+7,{align:'right'});
+            doc.setFillColor(ar,ag,ab); doc.roundedRect(120,fy+11,75,13,3,3,'F');
+            doc.setTextColor(0,0,0); doc.setFontSize(11); doc.setFont(undefined,'bold');
+            doc.text(`TOTAL TTC : ${prN.toFixed(2)} €`,193,fy+19.5,{align:'right'});
+            doc.setFont(undefined,'normal'); doc.setFontSize(7.5); doc.setTextColor(110,110,110);
+            doc.text(`Règlement par virement : IBAN ${p.iban||'Non renseigné'}`,15,fy+32);
+            doc.text(`Pénalités de retard : taux légal en vigueur + indemnité forfaitaire de 40 €.`,15,fy+38);
+            if(job.notes){doc.setFont(undefined,'italic');doc.text(`Notes : ${job.notes}`,15,fy+46);}
+        } else {
+            doc.setFontSize(7.5); doc.setTextColor(130,130,130); doc.setFont(undefined,'italic');
+            doc.text(`Art. L.3122-9 Code des transports — Ce document atteste d'une réservation préalable.`,15,fy+14);
+            if(job.notes) doc.text(`Notes : ${job.notes}`,15,fy+20);
+        }
+
+        doc.setFontSize(6.5); doc.setTextColor(180,180,180); doc.setFont(undefined,'normal');
+        doc.text(`Document généré par VTC PRO · ${new Date().toLocaleString('fr-FR')}`,105,290,{align:'center'});
+
+        const fname=`${type}_${job.client.replace(/\s+/g,'_')}_${String(job.id).slice(-5)}.pdf`;
+        const blob=doc.output('blob');
+        if(navigator.canShare){
+            try{await navigator.share({files:[new File([blob],fname,{type:'application/pdf'})],title:fname,text:`Voici votre ${isFac?'facture':'bon de commande'}.`});}
+            catch(e){if(e.name!=='AbortError')doc.save(fname);}
+        } else doc.save(fname);
+    }
+
+    /* ── UTILS ── */
+    const gid = id => document.getElementById(id);
+    const gv  = id => (gid(id)||{}).value||'';
+    const sv  = (id,val) => { const e=gid(id); if(e) e.value=val||''; };
+    const ls  = (k,d) => localStorage.setItem(k,JSON.stringify(d));
+    const gl  = k => JSON.parse(localStorage.getItem(k)||'null');
+    const pad = n => String(n).padStart(2,'0');
+
+    /* ── BOOT ── */
+    window.onload = () => {
+        loadProfile();
+        gid('c-date').valueAsDate = new Date();
+        gid('c-time').value = pad(NOW.getHours())+':'+pad(NOW.getMinutes());
+    };
+    </script>
+</body>
+</html>
